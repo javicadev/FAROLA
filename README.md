@@ -14,7 +14,7 @@
 
 ---
 
-> *FAROLA* is Spanish for lighthouse — the [Farola de Málaga](https://en.wikipedia.org/wiki/Farola_de_M%C3%A1laga) — symbolizing our goal: **bringing hidden, malicious instructions injected into external resources into the light**, before they reach production.
+> *FAROLA* is Spanish for lighthouse — the [Farola de Málaga](https://es.wikipedia.org/wiki/La_Farola_de_Málaga) — symbolizing our goal: **bringing hidden, malicious instructions injected into external resources into the light**, before they reach production.
 
 ---
 
