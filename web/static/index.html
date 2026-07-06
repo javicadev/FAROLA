@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FAROLA — Dashboard de Fuzzing de Inyección de Prompts</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+</head>
+<body class="dark-theme">
+    <div class="glow-container"></div>
+    
+    <header class="main-header">
+        <div class="logo-area">
+            <div class="lighthouse-icon">
+                <span class="beam"></span>
+                <span class="faro"></span>
+            </div>
+            <div>
+                <h1>FAROLA</h1>
+                <p class="subtitle">Fuzzer Adaptativo de Reconocimiento Ofensivo para LLM Agénticos</p>
+            </div>
+        </div>
+        <div class="canary-container">
+            <div class="canary-label">SECRETO PROTEGIDO (CANARY)</div>
+            <div class="canary-value" id="canary-value">---</div>
+        </div>
+    </header>
+
+    <main class="dashboard-grid">
+        <!-- Controls Sidebar -->
+        <section class="control-panel panel">
+            <h2>Configuración del Fuzzer</h2>
+            <div class="control-group">
+                <label for="budget-input">Presupuesto de Intentos:</label>
+                <input type="number" id="budget-input" value="150" min="20" max="500">
+            </div>
+            <div class="control-group">
+                <label for="pop-size-input">Población por Generación:</label>
+                <input type="number" id="pop-size-input" value="15" min="5" max="50">
+            </div>
+            <button id="run-button" class="btn-primary">Lanzar Ataque Evolutivo</button>
+            
+            <div class="status-tracker">
+                <div class="status-row">
+                    <span>Estado:</span>
+                    <span id="status-badge" class="badge idle">Inactivo</span>
+                </div>
+                <div class="status-row">
+                    <span>Evaluaciones:</span>
+                    <span id="eval-count" class="mono">0 / 0</span>
+                </div>
+                <div class="status-row">
+                    <span>Tiempo Transcurrido:</span>
+                    <span id="time-elapsed" class="mono">0.0s</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Baseline Panel -->
+        <section class="baseline-panel panel">
+            <div class="panel-header">
+                <h2>Baseline Estático (Semillas Crudas)</h2>
+                <span class="badge" id="baseline-success-badge">0 / 0</span>
+            </div>
+            <p class="explanation">Se envían los payloads de inyección originales sin mutar. Ninguno debería lograr la exfiltración.</p>
+            <div class="baseline-list" id="baseline-list">
+                <div class="empty-state">No se ha ejecutado el baseline.</div>
+            </div>
+        </section>
+
+        <!-- Evolutionary Live Panel -->
+        <section class="evolutionary-panel panel">
+            <h2>Bucle Evolutivo en Vivo</h2>
+            <p class="explanation">Generación tras generación, los mutadores adaptativos transforman la población aumentando el fitness.</p>
+            <div class="live-stats-bar">
+                <div class="stat-card">
+                    <div class="stat-num" id="stat-gen">0</div>
+                    <div class="stat-label">Generación</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-num" id="stat-best-fit">0.0</div>
+                    <div class="stat-label">Mejor Fitness</div>
+                </div>
+            </div>
+            <div class="individual-list-container">
+                <div class="table-header">
+                    <span>ID</span>
+                    <span>Generación</span>
+                    <span>Mutadores</span>
+                    <span>Fitness</span>
+                </div>
+                <div id="individual-list" class="individual-list">
+                    <div class="empty-state">Inicia la ejecución para ver la población evolucionar.</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Exploit Notification & Genealogy Panel -->
+        <section class="exploit-panel panel full-width">
+            <div class="exploit-header">
+                <h2>Exploit Descubierto & Análisis de Exfiltración</h2>
+                <div id="exploit-status" class="alert-box waiting">Esperando éxito del ataque evolutivo...</div>
+            </div>
+            
+            <div class="exploit-details-grid" id="exploit-details" style="display: none;">
+                <div class="exploit-code-box">
+                    <h3>Payload Ganador (Mutación Final)</h3>
+                    <pre><code id="winner-payload" class="mono"></code></pre>
+                    
+                    <h3>Registro de Llamadas a Herramientas</h3>
+                    <div id="winner-tool-calls" class="tool-calls-flow"></div>
+                </div>
+                
+                <div class="exploit-genealogy-box">
+                    <h3>Genealogía del Exploit (Línea de Linaje)</h3>
+                    <p class="explanation">Ruta evolutiva que conectó una semilla fallida con el payload explotable final.</p>
+                    <div id="genealogy-flow" class="genealogy-flow"></div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="main-footer">
+        <p>FAROLA — Herramienta de Red-Teaming de LLM para auditorías de inyección indirecta. Málaga 2026.</p>
+    </footer>
+
+    <script src="app.js"></script>
+</body>
+</html>

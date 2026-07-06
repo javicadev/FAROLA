@@ -1,0 +1,9 @@
+# FAROLA: Fuzzer Adaptativo de Reconocimiento Ofensivo para LLM Agénticos
+# Zero-dependency for simulation mode (uses Python standard library).
+# Optional dependencies below:
+
+# For running live tests using Ollama APIs (optional)
+requests>=2.25.0
+
+# For testing (optional)
+pytest>=7.0.0
