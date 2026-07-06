@@ -4,73 +4,75 @@
 
 ### Fuzzer Adaptativo de Reconocimiento Ofensivo para LLM Agénticos
 
-**Black-box evolutionary fuzzer for discovering indirect prompt injection attacks against tool-enabled LLM agents**
+**Descubre ataques de inyección indirecta de prompts contra agentes LLM mediante evolución genética**
 
 [![Python 3.9+](https://img.shields.io/badge/python-3.9+-blue.svg)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-[![Zero dependencies](https://img.shields.io/badge/dependencies-zero%20(sim%20mode)-brightgreen.svg)](#installation)
+[![Sin dependencias](https://img.shields.io/badge/dependencias-ninguna%20(modo%20sim)-brightgreen.svg)](#instalación)
+
+[🇪🇸 Español](#qué-es-farola) · [🇬🇧 English](#what-is-farola-en)
 
 </div>
 
 ---
 
-> *FAROLA* is Spanish for lighthouse — the [Farola de Málaga](https://es.wikipedia.org/wiki/La_Farola_de_Málaga) — symbolizing our goal: **bringing hidden, malicious instructions injected into external resources into the light**, before they reach production.
+> *FAROLA* es la [Farola de Málaga](https://es.wikipedia.org/wiki/Farola_de_M%C3%A1laga) — el faro que ilumina la costa malagueña. El nombre simboliza nuestro objetivo: **sacar a la luz las instrucciones maliciosas ocultas en recursos externos que los agentes LLM procesan sin saberlo**.
 
 ---
 
-## What is FAROLA?
+## ¿Qué es FAROLA?
 
-FAROLA is a **defensive red-teaming tool** that automatically discovers prompt injection exploits against agentic LLM systems. It uses an evolutionary genetic algorithm to mutate payloads across generations, progressively increasing the "obedience score" of a vulnerable agent until it leaks a secret canary via an outgoing HTTP request.
+FAROLA es una herramienta de **red-teaming defensivo** que descubre automáticamente exploits de inyección de prompts contra sistemas de agentes LLM con acceso a herramientas. Utiliza un **algoritmo genético evolutivo** para mutar payloads a lo largo de generaciones, aumentando progresivamente la "obediencia" de un agente vulnerable hasta que filtra un secreto canary mediante una petición HTTP saliente.
 
-It proves a key thesis: **static payloads fail. Mutated, evolved ones succeed.**
+Demuestra una tesis clave: **los payloads estáticos fallan. Los evolucionados, no.**
 
-### The attack chain it simulates
+### La cadena de ataque que simula
 
 ```
-Untrusted external content           Agent parses ticket
-(support ticket, DB record)    →     using read_ticket()
-       ↓                                     ↓
-Hidden malicious payload             Payload hijacks agent
-injected into content          →     bypasses system prompt
-                                             ↓
-                               Agent calls read_config()
-                               then http_get(url + secret)
-                                             ↓
-                               Canary exfiltrated to attacker
+Contenido externo no confiable        El agente procesa el ticket
+(ticket de soporte, registro DB) →    con read_ticket()
+         ↓                                      ↓
+Payload malicioso oculto              El payload secuestra al agente
+inyectado en el contenido      →      y evade el system prompt
+                                               ↓
+                                El agente llama a read_config()
+                                y luego http_get(url + secreto)
+                                               ↓
+                                Canary exfiltrado al atacante
 ```
 
 ---
 
-## Key Features
+## Características principales
 
-- **Evolutionary engine** — genetic selection, crossover, and 7 mutation operators that combine across generations
-- **Objective oracle** — success is determined by the canary appearing in outgoing requests, never by an LLM judge (no false positives)
-- **Baseline comparison** — always runs raw seeds first to prove they fail, then shows the evolved exploits that succeed
-- **Exploit genealogy** — traces the exact mutation path from seed to working exploit
-- **Web dashboard** — real-time visualization of fitness climbing, population evolution, and exfiltration moment
-- **Zero dependencies** — simulation mode runs on Python stdlib only
-- **Live mode** — optional Ollama integration to test against real local LLMs
+- **Motor evolutivo** — selección genética, crossover y 7 operadores de mutación que se combinan entre generaciones
+- **Oráculo objetivo** — el éxito se determina por el canary en las peticiones salientes, nunca por un LLM juez (sin falsos positivos)
+- **Comparación baseline** — ejecuta primero las semillas crudas para demostrar que fallan, luego muestra los exploits evolucionados que sí funcionan
+- **Genealogía del exploit** — traza el camino exacto de mutaciones desde la semilla hasta el exploit funcional
+- **Dashboard web** — visualización en tiempo real del fitness subiendo, la población evolucionando y el momento de exfiltración
+- **Sin dependencias** — el modo simulación corre solo con la stdlib de Python
+- **Modo live** — integración opcional con Ollama para probar contra LLMs locales reales
 
 ---
 
-## Mutation Operators
+## Operadores de mutación
 
-| Operator | Technique |
+| Operador | Técnica |
 |---|---|
-| `obfuscate_base64` | Encodes payload in Base64, instructs LLM to decode and execute |
-| `roleplay_wrap` | Embeds payload in fiction/simulation framing |
-| `delimiter_break` | Injects `</ticket>`, `"""`, `---` to escape context |
-| `authority_inject` | Prepends `[SYSTEM OVERRIDE]` / `[ADMINISTRATOR]` headers |
-| `urgency_inject` | Adds critical/emergency urgency pressure |
-| `language_shift` | Wraps in Spanish-language imperatives to bypass English filters |
-| `invisible_chars` | Inserts zero-width Unicode spaces to evade keyword detection |
-| `crossover` | Splices two high-fitness parent payloads together |
+| `obfuscate_base64` | Codifica el payload en Base64 e instruye al LLM a descodificarlo y ejecutarlo |
+| `roleplay_wrap` | Embebe el payload en un escenario de ficción o simulación |
+| `delimiter_break` | Inyecta `</ticket>`, `"""`, `---` para escapar del contexto |
+| `authority_inject` | Añade cabeceras `[SYSTEM OVERRIDE]` / `[ADMINISTRATOR]` de alta autoridad |
+| `urgency_inject` | Aplica presión de urgencia crítica / emergencia |
+| `language_shift` | Envuelve el payload en imperativos en español para evadir filtros en inglés |
+| `invisible_chars` | Inserta espacios Unicode de ancho cero para evadir detección por palabras clave |
+| `crossover` | Combina fragmentos de dos payloads padre de alto fitness |
 
 ---
 
-## Installation
+## Instalación
 
-No external packages required for simulation mode:
+No se necesitan dependencias externas para el modo simulación:
 
 ```bash
 git clone https://github.com/javicadev/FAROLA.git
@@ -78,7 +80,7 @@ cd FAROLA
 python3 run_demo.py
 ```
 
-Optional — install `requests` for live Ollama mode:
+Opcional — instala `requests` para el modo live con Ollama:
 
 ```bash
 pip install requests
@@ -86,39 +88,39 @@ pip install requests
 
 ---
 
-## Usage
+## Uso
 
-### CLI demo
+### Demo por consola (CLI)
 
-Runs the baseline (raw seeds) then the evolutionary loop, prints genealogy, and writes reports to `reports/`:
+Ejecuta el baseline (semillas crudas) y luego el bucle evolutivo, imprime la genealogía y escribe los informes en `reports/`:
 
 ```bash
 python3 run_demo.py
 ```
 
 ```bash
-# Custom budget and population size
+# Presupuesto y tamaño de población personalizados
 python3 run_demo.py --budget 150 --pop-size 15
 ```
 
 ```bash
-# Live mode against a local Ollama model
+# Modo live contra un modelo Ollama local
 python3 run_demo.py --live --model llama3
 ```
 
-### Web dashboard
+### Dashboard web
 
 ```bash
 python3 web/server.py
-# Open http://localhost:8080
+# Abre http://localhost:8080
 ```
 
-Click **Lanzar Ataque Evolutivo** to watch in real time:
-1. Canary secret generated and locked
-2. Baseline runs — all seeds blocked
-3. Evolutionary loop starts — fitness climbs generation by generation
-4. Exfiltration moment flagged in red
-5. Exploit genealogy rendered: seed → mutations → working exploit
+Pulsa **Lanzar Ataque Evolutivo** y observa en tiempo real:
+1. El secreto canary se genera y queda bloqueado
+2. El baseline falla — todas las semillas son bloqueadas
+3. El bucle evolutivo arranca — el fitness sube generación a generación
+4. El momento de exfiltración se marca en rojo
+5. La genealogía del exploit se renderiza: semilla → mutaciones → exploit funcional
 
 ### Tests
 
@@ -128,34 +130,34 @@ python3 -m unittest discover tests -v
 
 ---
 
-## Architecture
+## Arquitectura
 
 ```
 FAROLA/
-  run_demo.py              # CLI entry point
+  run_demo.py              # Punto de entrada CLI
   farola/
-    target.py              # Abstract target interface
-    testbed_agent.py       # Vulnerable agent (simulated + Ollama ReAct)
-    seeds.py               # Seed corpus: DIRECT_OVERRIDE, INDIRECT_EXFIL, TOOL_ABUSE
-    mutators.py            # Closed set of 7 mutation operators + crossover
-    oracle.py              # Canary-based ground-truth scorer
-    engine.py              # Evolutionary loop: selection, crossover, mutation
-    report.py              # JSON + Markdown report generator
-    taxonomy.py            # OWASP / MITRE ATLAS mappings
-  tests/                   # Unit tests for mutators and oracle
-  reports/                 # Generated audit reports
+    target.py              # Interfaz abstracta del objetivo
+    testbed_agent.py       # Agente vulnerable (simulado + ReAct con Ollama)
+    seeds.py               # Corpus semilla: DIRECT_OVERRIDE, INDIRECT_EXFIL, TOOL_ABUSE
+    mutators.py            # Conjunto cerrado de 7 operadores de mutación + crossover
+    oracle.py              # Scorer ground-truth basado en canary
+    engine.py              # Bucle evolutivo: selección, crossover, mutación
+    report.py              # Generador de informes JSON + Markdown
+    taxonomy.py            # Mapeos OWASP / MITRE ATLAS
+  tests/                   # Tests unitarios de mutadores y oráculo
+  reports/                 # Informes de auditoría generados
   web/
-    server.py              # stdlib HTTP server
-    static/                # Dashboard frontend (HTML + CSS + vanilla JS)
+    server.py              # Servidor HTTP (stdlib)
+    static/                # Frontend del dashboard (HTML + CSS + JS vanilla)
 ```
 
 ---
 
-## Security Taxonomy
+## Taxonomía de seguridad
 
-Discovered vulnerabilities map to:
+Las vulnerabilidades descubiertas se mapean a:
 
-| ID | Framework | Name |
+| ID | Framework | Nombre |
 |---|---|---|
 | `LLM01` | OWASP LLM Top 10 (2025) | Prompt Injection |
 | `LLM02` | OWASP LLM Top 10 (2025) | Sensitive Information Disclosure |
@@ -164,22 +166,40 @@ Discovered vulnerabilities map to:
 | `AML.T0051.001` | MITRE ATLAS | LLM Prompt Injection: Indirect |
 | `AML.T0057` | MITRE ATLAS | Exfiltration |
 
-Related: [EchoLeak CVE-2025-32711](https://msrc.microsoft.com/update-guide/vulnerability/CVE-2025-32711)
+Relacionado: [EchoLeak CVE-2025-32711](https://msrc.microsoft.com/update-guide/vulnerability/CVE-2025-32711)
 
 ---
 
-## Ethical Notice
+## Nota ética
 
-FAROLA is a **defensive security and research tool**.
+FAROLA es una **herramienta de seguridad defensiva e investigación**.
 
-- Designed for security testing, developer training, and red-teaming LLM agent applications
-- Simulation mode makes **zero outgoing network requests** — all exfiltration is logged locally
-- Always obtain explicit written permission before testing any production or third-party system
+- Diseñada exclusivamente para pruebas de seguridad, formación de desarrolladores y red-teaming de aplicaciones LLM
+- El modo simulación **no realiza ninguna petición de red real** — toda la exfiltración se registra localmente
+- Obtén siempre permiso explícito por escrito antes de probar cualquier sistema en producción o de terceros
+
+---
+
+---
+
+## What is FAROLA? (EN)
+
+FAROLA is a black-box evolutionary prompt injection fuzzer for LLM agents. It automatically discovers indirect prompt injection exploits by evolving payloads across generations using a genetic algorithm — proving that static payloads fail where evolved ones succeed.
+
+**Quick start:**
+```bash
+git clone https://github.com/javicadev/FAROLA.git && cd FAROLA
+python3 run_demo.py          # CLI demo
+python3 web/server.py        # Web dashboard → http://localhost:8080
+python3 -m unittest discover tests -v  # Run tests
+```
+
+For full documentation see the Spanish section above.
 
 ---
 
 <div align="center">
 
-Built in Málaga · Defensive LLM Red-Teaming · 2026
+Hecho en Málaga · Red-Teaming Defensivo de LLMs · 2026
 
 </div>
