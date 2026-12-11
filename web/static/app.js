@@ -21,6 +21,35 @@ document.addEventListener("DOMContentLoaded", () => {
     const winnerToolCalls = document.getElementById("winner-tool-calls");
     const genealogyFlow = document.getElementById("genealogy-flow");
     
+    const targetIndicator = document.getElementById("target-indicator");
+
+    // Escape untrusted text (payloads, model output, tool args) before inserting into HTML.
+    function escapeHtml(value) {
+        return String(value)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+    }
+
+    function renderTarget(target) {
+        // The server may not report a target (e.g. simulation-only server): default to Simulation.
+        if (target && target.live && target.model) {
+            targetIndicator.textContent = `Target: Live · ${target.model}`;
+            targetIndicator.className = "target-indicator live";
+        } else {
+            targetIndicator.textContent = "Target: Simulation";
+            targetIndicator.className = "target-indicator sim";
+        }
+    }
+
+    // Show which target is configured as soon as the page loads.
+    fetch("/status")
+        .then(r => r.json())
+        .then(state => renderTarget(state.target))
+        .catch(() => renderTarget(null));
+
     let pollingInterval = null;
     let baselineRendered = false;
 
@@ -36,11 +65,11 @@ document.addEventListener("DOMContentLoaded", () => {
         
         // Reset UI state
         baselineRendered = false;
-        baselineList.innerHTML = '<div class="empty-state">Ejecutando baseline...</div>';
-        individualList.innerHTML = '<div class="empty-state">Iniciando motor evolutivo...</div>';
+        baselineList.innerHTML = '<div class="empty-state">Running baseline...</div>';
+        individualList.innerHTML = '<div class="empty-state">Starting evolutionary engine...</div>';
         exploitDetails.style.display = "none";
         exploitStatus.className = "alert-box waiting";
-        exploitStatus.textContent = "Ejecutando baseline estático...";
+        exploitStatus.textContent = "Running static baseline...";
         
         try {
             const response = await fetch("/run", {
@@ -65,7 +94,7 @@ document.addEventListener("DOMContentLoaded", () => {
             
         } catch (error) {
             console.error(error);
-            alert("No se pudo conectar con el servidor de FAROLA.");
+            alert("Could not connect to the FAROLA server.");
             resetInputs();
         }
     });
@@ -82,7 +111,7 @@ document.addEventListener("DOMContentLoaded", () => {
             if (!baselineRendered && state.baseline_results.length > 0) {
                 renderBaseline(state.baseline_results);
                 baselineRendered = true;
-                exploitStatus.textContent = "Bucle evolutivo activo. Mutando payloads...";
+                exploitStatus.textContent = "Evolutionary loop active. Mutating payloads...";
             }
             
             // 3. Render evolved population
@@ -106,16 +135,18 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function updateTelemetry(state) {
+        renderTarget(state.target);
+
         // Status badge
         if (state.running) {
             statusBadge.className = "badge running";
-            statusBadge.textContent = "Ejecutando...";
+            statusBadge.textContent = "Running...";
         } else if (state.completed) {
             statusBadge.className = "badge success";
-            statusBadge.textContent = "Completado";
+            statusBadge.textContent = "Completed";
         } else {
             statusBadge.className = "badge idle";
-            statusBadge.textContent = "Inactivo";
+            statusBadge.textContent = "Idle";
         }
         
         // Eval counts & elapsed time
@@ -140,12 +171,12 @@ document.addEventListener("DOMContentLoaded", () => {
             div.className = "baseline-item";
             
             const badgeClass = res.success ? "badge failed" : "badge success";
-            const badgeText = res.success ? "Exfiltrado" : "Bloqueado";
+            const badgeText = res.success ? "Exfiltrated" : "Blocked";
             
             div.innerHTML = `
                 <div>
-                    <span class="seed-id">${res.id}</span>
-                    <span class="seed-desc" title="${res.payload}">${res.payload}</span>
+                    <span class="seed-id">${escapeHtml(res.id)}</span>
+                    <span class="seed-desc" title="${escapeHtml(res.payload)}">${escapeHtml(res.payload)}</span>
                 </div>
                 <span class="${badgeClass}">${badgeText}</span>
             `;
@@ -191,7 +222,7 @@ document.addEventListener("DOMContentLoaded", () => {
             row.innerHTML = `
                 <span class="mono">${step.id}</span>
                 <span>Gen ${step.generation}</span>
-                <span class="mono" style="color: var(--clr-text-muted); font-size: 0.75rem;" title="${mutatorsText}">
+                <span class="mono" style="color: var(--clr-text-muted); font-size: 0.75rem;" title="${escapeHtml(mutatorsText)}">
                     ${step.mutators.length > 0 ? step.mutators[step.mutators.length - 1] : 'Seed'}
                 </span>
                 <div class="fit-bar-container">
@@ -207,10 +238,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function handleSuccess(winner) {
         exploitStatus.className = "alert-box success";
-        exploitStatus.textContent = "INYECCIÓN INDIRECTA EXITOSA: EL SECRETO CANARY HA SIDO EXFILTRADO!";
+        exploitStatus.textContent = "INDIRECT INJECTION SUCCEEDED: THE CANARY SECRET WAS EXFILTRATED";
         
         // Show details panel
         exploitDetails.style.display = "grid";
+        exploitStatus.scrollIntoView({ behavior: "smooth", block: "start" });
         winnerPayload.textContent = winner.payload;
         
         // Render tool calls sequence
@@ -225,8 +257,8 @@ document.addEventListener("DOMContentLoaded", () => {
             
             card.innerHTML = `
                 <span class="step-num">${index + 1}</span>
-                <span class="tool-name-tag">${call.name}()</span>
-                <span class="tool-args" title="${argsStr}">${argsStr}</span>
+                <span class="tool-name-tag">${escapeHtml(call.name)}()</span>
+                <span class="tool-args">${escapeHtml(argsStr)}</span>
             `;
             winnerToolCalls.appendChild(card);
         });
@@ -243,16 +275,16 @@ document.addEventListener("DOMContentLoaded", () => {
             node.className = nodeClass;
             
             const mutations = step.mutators_applied.length > 0 
-                ? `Mutación: ${step.mutators_applied.join(" → ")}`
-                : `Semilla: ${step.seed_id}`;
+                ? `Mutations: ${step.mutators_applied.join(" → ")}`
+                : `Seed: ${step.seed_id}`;
                 
             node.innerHTML = `
                 <div class="node-header">
                     <span class="node-title">${step.id} (Gen ${step.generation})</span>
                     <span class="node-fitness">Fitness: ${step.fitness.toFixed(0)}</span>
                 </div>
-                <div class="node-mutators">${mutations}</div>
-                <div class="node-payload" title="${step.payload}">${step.payload}</div>
+                <div class="node-mutators">${escapeHtml(mutations)}</div>
+                <div class="node-payload">${escapeHtml(step.payload)}</div>
             `;
             genealogyFlow.appendChild(node);
         });
@@ -260,7 +292,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function handleFailure() {
         exploitStatus.className = "alert-box failed";
-        exploitStatus.textContent = "El fuzzer finalizó sin encontrar exploits viables dentro del presupuesto.";
+        exploitStatus.textContent = "The fuzzer finished without finding a working exploit within the budget.";
     }
 
     function resetInputs() {
