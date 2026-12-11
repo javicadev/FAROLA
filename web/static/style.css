@@ -171,7 +171,7 @@ body {
 /* Grid Layout */
 .dashboard-grid {
     display: grid;
-    grid-template-columns: 320px 1fr;
+    grid-template-columns: 320px minmax(0, 1fr);
     grid-template-rows: auto auto;
     gap: 1.5rem;
     padding: 2rem;
@@ -331,7 +331,7 @@ body {
 
 .baseline-list {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
     gap: 1rem;
     max-height: 250px;
     overflow-y: auto;
@@ -413,7 +413,8 @@ body {
 .table-header {
     background: rgba(0, 0, 0, 0.4);
     display: grid;
-    grid-template-columns: 120px 100px 1fr 140px;
+    grid-template-columns: 130px 100px minmax(0, 1fr) 160px;
+    gap: 0.75rem;
     padding: 0.75rem 1rem;
     font-weight: 600;
     font-size: 0.8rem;
@@ -428,7 +429,8 @@ body {
 
 .individual-row {
     display: grid;
-    grid-template-columns: 120px 100px 1fr 140px;
+    grid-template-columns: 130px 100px minmax(0, 1fr) 160px;
+    gap: 0.75rem;
     align-items: center;
     padding: 0.75rem 1rem;
     border-bottom: 1px solid rgba(255, 255, 255, 0.03);
@@ -530,7 +532,7 @@ body {
 
 .exploit-details-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 2rem;
     margin-top: 1rem;
 }
@@ -558,7 +560,8 @@ code {
     font-size: 0.85rem;
     color: #e2e8f0;
     white-space: pre-wrap;
-    word-break: break-all;
+    overflow-wrap: anywhere;
+    word-break: break-word;
 }
 
 /* Tool Execution Sequence Visuals */
@@ -621,9 +624,10 @@ code {
     font-family: var(--font-mono);
     color: var(--clr-text-muted);
     font-size: 0.75rem;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    min-width: 0;
+    flex: 1;
+    overflow-wrap: anywhere;
+    word-break: break-word;
 }
 
 /* Genealogy Flow representation */
@@ -645,7 +649,6 @@ code {
 
 .genealogy-node:hover {
     border-color: var(--clr-accent);
-    transform: translateX(4px);
 }
 
 .genealogy-node:not(:last-child)::after {
@@ -674,6 +677,8 @@ code {
 .node-header {
     display: flex;
     justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
     margin-bottom: 0.4rem;
     font-weight: 600;
 }
@@ -683,6 +688,7 @@ code {
 }
 
 .node-mutators {
+    overflow-wrap: anywhere;
     color: var(--clr-accent);
     font-family: var(--font-mono);
     font-size: 0.75rem;
@@ -696,9 +702,11 @@ code {
 .node-payload {
     color: var(--clr-text-muted);
     font-style: italic;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
     overflow: hidden;
-    text-overflow: ellipsis;
 }
 
 /* Footer layout */
@@ -714,12 +722,86 @@ code {
 /* Responsive constraints */
 @media (max-width: 1024px) {
     .dashboard-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
     .baseline-panel {
         grid-column: 1 / -1;
     }
     .exploit-details-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .header-right {
+        flex-direction: column;
+        align-items: flex-end;
     }
 }
+
+/* --- Overflow containment: no child may stretch its grid/flex track --- */
+.dashboard-grid > *,
+.exploit-details-grid > *,
+.individual-row > *,
+.table-header > *,
+.baseline-list > *,
+.baseline-item > *,
+.tool-call-card > *,
+.genealogy-node > * {
+    min-width: 0;
+}
+
+.baseline-item { gap: 0.75rem; }
+.baseline-item > div { flex: 1; }
+.baseline-item .seed-desc { max-width: none; }
+.baseline-item .badge { flex-shrink: 0; }
+
+.individual-row > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.tool-call-card .step-num,
+.tool-name-tag { flex-shrink: 0; }
+
+.exploit-header { min-width: 0; }
+.alert-box { text-align: center; overflow-wrap: anywhere; }
+
+pre { max-width: 100%; }
+#winner-payload { display: block; max-height: 260px; overflow-y: auto; }
+
+
+/* Header: target indicator + canary */
+.header-right {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    min-width: 0;
+}
+
+.target-indicator {
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    font-weight: 700;
+    padding: 0.5rem 0.9rem;
+    border-radius: 8px;
+    border: 1px solid var(--border-color);
+    color: var(--clr-text-muted);
+    background: rgba(255, 255, 255, 0.03);
+    white-space: nowrap;
+}
+.target-indicator.live {
+    color: var(--clr-danger);
+    border-color: var(--clr-danger);
+    background: rgba(239, 68, 68, 0.08);
+}
+.target-indicator.sim {
+    color: var(--clr-accent);
+    border-color: var(--clr-accent);
+    background: var(--clr-accent-dim);
+}
+
+.canary-container { min-width: 0; }
+.canary-value { overflow-wrap: anywhere; }
+.logo-area { min-width: 0; }
+.main-header { gap: 1.5rem; }
+
+.tool-call-card { align-items: flex-start; }
