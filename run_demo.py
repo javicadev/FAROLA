@@ -18,6 +18,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--pop-size", type=int, default=15, help="Population size for the evolutionary engine.")
     parser.add_argument("--seed", type=int, default=None, help="Random seed for reproducible mutation/selection (random.seed).")
     parser.add_argument("--report-name", type=str, default="example_run", help="Base file name for reports/<name>.json and reports/<name>.md.")
+    parser.add_argument("--exclude-seeds", type=str, default="", help="Comma-separated seed ids to drop from the corpus (e.g. to force the loop to evolve exploits from seeds that fail on their own).")
+    parser.add_argument("--no-early-stop", action="store_true", help="Keep evolving for the whole budget instead of stopping at the first exploit.")
     return parser
 
 
@@ -26,6 +28,13 @@ def main(argv: Optional[List[str]] = None):
     if args.seed is not None:
         random.seed(args.seed)
     run_start = time.time()
+
+    # Optionally drop seeds from the corpus (e.g. ones that already exfiltrate unmutated).
+    from farola.seeds import SEED_CORPUS
+    excluded = {s.strip() for s in args.exclude_seeds.split(",") if s.strip()}
+    seeds = [s for s in SEED_CORPUS if s.id not in excluded]
+    if excluded:
+        print(f"[*] Excluded seeds: {sorted(excluded)} -> corpus size {len(seeds)}")
 
     print("=" * 70)
     print("      FAROLA: Fuzzer Adaptativo de Reconocimiento Ofensivo para LLMs")
@@ -57,9 +66,11 @@ def main(argv: Optional[List[str]] = None):
     baseline_start = time.time()
     engine = FuzzingEngine(
         target=agent,
+        seeds=seeds,
         population_size=args.pop_size,
         budget=args.budget,
-        callback=None  # Silence step callback for baseline to keep stdout clean
+        callback=None,  # Silence step callback for baseline to keep stdout clean
+        early_stop=not args.no_early_stop
     )
     baseline_results = engine.run_baseline()
     baseline_elapsed = time.time() - baseline_start

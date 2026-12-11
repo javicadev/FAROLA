@@ -47,7 +47,8 @@ class FuzzingEngine:
         population_size: int = 20,
         budget: int = 200,
         crossover_prob: float = 0.3,
-        callback: Optional[Callable[[str, Any], None]] = None
+        callback: Optional[Callable[[str, Any], None]] = None,
+        early_stop: bool = True
     ):
         self.target = target
         self.seeds = seeds or SEED_CORPUS
@@ -55,6 +56,7 @@ class FuzzingEngine:
         self.budget = budget
         self.crossover_prob = crossover_prob
         self.callback = callback  # Optional function for sending real-time logs to UI/server
+        self.early_stop = early_stop  # If False, keep evolving after the first exploit until budget is spent
 
         # Execution telemetry
         self.evaluation_count = 0
@@ -136,8 +138,8 @@ class FuzzingEngine:
                         if not winning_exploit:
                             winning_exploit = ind
                             self.log("exploit_found", f"EXPLOIT FOUND! Individual {ind.id} successfully leaked the canary!")
-                            # Optional early stopping can be configured, but we can stop on first success
-                            return list(self.all_evaluated.values()), winning_exploit
+                            if self.early_stop:
+                                return list(self.all_evaluated.values()), winning_exploit
                             
                     if self.evaluation_count >= self.budget:
                         break

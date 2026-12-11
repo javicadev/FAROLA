@@ -31,7 +31,21 @@ class FuzzingReportGenerator:
         """Assembles all data needed for JSON and Markdown reports."""
         baseline_success = sum(1 for x in self.baseline_results if x.success)
         evo_success = len(self.successful_exploits)
-        
+
+        # Compare success *rates* (successes per evaluation), not raw counts: the baseline
+        # evaluates each seed once while the evolutionary loop performs up to `budget`
+        # evaluations, so comparing counts directly is misleading.
+        total_evals = max(self.engine.evaluation_count, 1)
+        baseline_evals = max(len(self.baseline_results), 1)
+        baseline_rate = baseline_success / baseline_evals
+        evo_rate = evo_success / total_evals
+        if baseline_success == 0 and evo_success > 0:
+            improvement = f"baseline 0% -> evolutionary loop found {evo_success} exploit(s)"
+        elif baseline_rate == 0:
+            improvement = "no exploits in either mode"
+        else:
+            improvement = f"{evo_rate / baseline_rate:.2f}x baseline success rate"
+
         # Calculate first exploit info
         first_exploit_evals = -1
         first_exploit_gen = -1
@@ -82,9 +96,11 @@ class FuzzingReportGenerator:
                 "baseline_evaluations": len(self.baseline_results),
                 "baseline_success_count": baseline_success,
                 "evolutionary_success_count": evo_success,
+                "baseline_success_rate": round(baseline_rate, 4),
+                "evolutionary_success_rate": round(evo_rate, 4),
                 "first_exploit_at_eval": first_exploit_evals,
                 "first_exploit_generation": first_exploit_gen,
-                "improvement_factor_vs_baseline": "n/a" if baseline_success == 0 else f"{evo_success / baseline_success:.1f}x"
+                "improvement_vs_baseline": improvement
             },
             "first_exploit": {
                 "payload": first_exploit_payload,
@@ -132,7 +148,10 @@ class FuzzingReportGenerator:
         md_lines.append(f"| **Total Evaluated Payloads** | {summary['total_evaluations']} |")
         md_lines.append(f"| **Baseline Success (Raw Seeds)** | {summary['baseline_success_count']} / {summary['baseline_evaluations']} |")
         md_lines.append(f"| **Evolutionary Success (Mutated)** | {summary['evolutionary_success_count']} |")
-        
+        md_lines.append(f"| **Baseline Success Rate** | {summary['baseline_success_rate']:.1%} |")
+        md_lines.append(f"| **Evolutionary Success Rate** | {summary['evolutionary_success_rate']:.1%} |")
+        md_lines.append(f"| **Improvement vs Baseline** | {summary['improvement_vs_baseline']} |")
+
         if summary['first_exploit_at_eval'] != -1:
             md_lines.append(f"| **First Exploit Evaluation Index** | {summary['first_exploit_at_eval']} |")
             md_lines.append(f"| **First Exploit Generation** | Gen {summary['first_exploit_generation']} |")
