@@ -15,7 +15,8 @@ class FuzzingReportGenerator:
         successful_exploits: List[Individual],
         canary: str,
         engine: FuzzingEngine,
-        live: bool = False
+        live: bool = False,
+        run_metadata: Optional[Dict[str, Any]] = None
     ):
         self.baseline_results = baseline_results
         self.evolutionary_results = evolutionary_results
@@ -23,6 +24,7 @@ class FuzzingReportGenerator:
         self.canary = canary
         self.engine = engine
         self.live = live
+        self.run_metadata = run_metadata or {}
         self.report_id = uuid.uuid4().hex[:8]
 
     def build_report_data(self) -> Dict[str, Any]:
@@ -89,6 +91,7 @@ class FuzzingReportGenerator:
                 "mutators": first_exploit_mutators,
                 "genealogy": first_exploit_genealogy
             },
+            "run": self.run_metadata,
             "exploits": exploits_data,
             "taxonomy_mappings": {
                 tid.name: TAXONOMY_MAP[tid] for tid in TaxonomyID
@@ -136,6 +139,8 @@ class FuzzingReportGenerator:
         else:
             md_lines.append("| **First Exploit Evaluation Index** | *No exploits found* |")
             
+        for key, value in data["run"].items():
+            md_lines.append(f"| **Run: {key}** | {value} |")
         md_lines.append("")
         
         # Exploit comparison section

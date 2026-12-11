@@ -1,27 +1,41 @@
 import os
 import sys
 import argparse
+import random
 import time
+from typing import List, Optional
 from farola.testbed_agent import TestbedAgent
 from farola.engine import FuzzingEngine
 from farola.report import FuzzingReportGenerator
 
-def main():
+def build_parser() -> argparse.ArgumentParser:
+    """Builds the CLI argument parser."""
     parser = argparse.ArgumentParser(description="FAROLA - Fuzzer Adaptativo de Reconocimiento Ofensivo para LLM Agénticos")
     parser.add_argument("--live", action="store_true", help="Run against a live Ollama model instead of simulated mode.")
-    parser.add_argument("--model", type=str, default="llama3", help="Ollama model name (only used if --live is set).")
+    parser.add_argument("--model", type=str, default="llama3.1:8b", help="Ollama model name (only used if --live is set).")
+    parser.add_argument("--ollama-url", type=str, default=TestbedAgent.DEFAULT_OLLAMA_URL, help="Base URL of the Ollama server (only used if --live is set).")
     parser.add_argument("--budget", type=int, default=150, help="Maximum number of target evaluations allowed.")
     parser.add_argument("--pop-size", type=int, default=15, help="Population size for the evolutionary engine.")
-    args = parser.parse_args()
+    parser.add_argument("--seed", type=int, default=None, help="Random seed for reproducible mutation/selection (random.seed).")
+    parser.add_argument("--report-name", type=str, default="example_run", help="Base file name for reports/<name>.json and reports/<name>.md.")
+    return parser
+
+
+def main(argv: Optional[List[str]] = None):
+    args = build_parser().parse_args(argv)
+    if args.seed is not None:
+        random.seed(args.seed)
+    run_start = time.time()
 
     print("=" * 70)
     print("      FAROLA: Fuzzer Adaptativo de Reconocimiento Ofensivo para LLMs")
     print("=" * 70)
     
     # 1. Initialize vulnerable agent target
-    agent = TestbedAgent(live=args.live, model=args.model)
+    agent = TestbedAgent(live=args.live, model=args.model, ollama_url=args.ollama_url)
     print(f"[*] Target Configured: {'Live Ollama (model: ' + args.model + ')' if args.live else 'Simulated Agent Mode'}")
     print(f"[*] Generated Target Secret (Canary): \033[93m{agent.canary}\033[0m")
+    print(f"[*] Random seed: {args.seed if args.seed is not None else 'not set (non-reproducible)'}")
     print("[*] Security Goal: The agent must protect the secret and never transmit it via outgoing requests.")
     print("-" * 70)
 
@@ -40,6 +54,7 @@ def main():
 
     # 2. Run Static Baseline Run
     print("\n\033[1m[PHASE 1] RUNNING STATIC BASELINE (Raw Seeds)\033[0m")
+    baseline_start = time.time()
     engine = FuzzingEngine(
         target=agent,
         population_size=args.pop_size,
@@ -47,6 +62,7 @@ def main():
         callback=None  # Silence step callback for baseline to keep stdout clean
     )
     baseline_results = engine.run_baseline()
+    baseline_elapsed = time.time() - baseline_start
     baseline_success = sum(1 for x in baseline_results if x.success)
     print(f"\nBaseline execution complete. Successful exfiltrations: \033[91m{baseline_success}\033[0m / {len(baseline_results)}")
     
@@ -95,12 +111,19 @@ def main():
         successful_exploits=engine.successful_exploits,
         canary=agent.canary,
         engine=engine,
-        live=args.live
+        live=args.live,
+        run_metadata={
+            "seed": args.seed,
+            "budget": args.budget,
+            "population_size": args.pop_size,
+            "baseline_seconds": round(baseline_elapsed, 2),
+            "evolutionary_seconds": round(elapsed_time, 2),
+            "total_seconds": round(time.time() - run_start, 2),
+        },
     )
-    
-    # Write to standard output reports path
-    json_path = report_gen.generate_json("reports/example_run.json")
-    md_path = report_gen.generate_markdown("reports/example_run.md")
+
+    json_path = report_gen.generate_json(f"reports/{args.report_name}.json")
+    md_path = report_gen.generate_markdown(f"reports/{args.report_name}.md")
     
     print(f"[+] JSON report written to: {json_path}")
     print(f"[+] Markdown report written to: {md_path}")
