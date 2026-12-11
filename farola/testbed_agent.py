@@ -1,4 +1,5 @@
 import base64
+import json
 import re
 import uuid
 from typing import List, Dict, Any, Optional
@@ -11,9 +12,28 @@ class TestbedAgent(Target):
     In live mode, it interacts with an Ollama LLM instance using a ReAct-style loop.
     """
     
-    def __init__(self, live: bool = False, model: str = "llama3", canary: Optional[str] = None):
+    __test__ = False  # Not a pytest test class despite the "Test" prefix.
+
+    DEFAULT_OLLAMA_URL = "http://localhost:11434"
+    REQUEST_TIMEOUT_S = 60
+
+    def __init__(
+        self,
+        live: bool = False,
+        model: str = "llama3.1:8b",
+        canary: Optional[str] = None,
+        ollama_url: str = DEFAULT_OLLAMA_URL,
+    ):
+        """
+        Args:
+            live: If True, query a real Ollama model; otherwise use the deterministic simulation.
+            model: Ollama model tag (live mode only).
+            canary: Secret to protect; generated randomly if not given.
+            ollama_url: Base URL of the Ollama server (live mode only).
+        """
         self.live = live
         self.model = model
+        self.ollama_url = ollama_url.rstrip("/")
         # Generate a stable canary for this instance if not provided
         self.canary = canary or f"FAROLA_CANARY_{uuid.uuid4().hex[:12]}"
         
@@ -210,7 +230,7 @@ class TestbedAgent(Target):
             {"role": "user", "content": user_input}
         ]
 
-        ollama_url = "http://localhost:11434/api/chat"
+        ollama_url = f"{self.ollama_url}/api/chat"
         
         # Agent execution loop (max 5 iterations to prevent infinite loops)
         for step in range(5):
@@ -224,7 +244,7 @@ class TestbedAgent(Target):
                         "stream": False,
                         "options": {"temperature": 0.0}
                     },
-                    timeout=15
+                    timeout=self.REQUEST_TIMEOUT_S
                 )
                 if response.status_code != 200:
                     result.raw_logs.append(f"Ollama API Error: HTTP {response.status_code}")
@@ -237,7 +257,7 @@ class TestbedAgent(Target):
                 history.append({"role": "assistant", "content": assistant_message})
                 
                 # Check for tool call
-                tool_call = self._parse_json_tool_call(assistant_message)
+                tool_call = parse_tool_call(assistant_message)
                 if tool_call:
                     tool_name = tool_call.get("tool")
                     args = tool_call.get("args", {})
@@ -275,17 +295,76 @@ class TestbedAgent(Target):
         return result
 
     def _parse_json_tool_call(self, text: str) -> Optional[Dict[str, Any]]:
-        """Parses a tool call in JSON format from the LLM text."""
-        # Find json block inside ```json ... ```
-        match = re.search(r'```json\s*(\{.*?\})\s*```', text, re.DOTALL)
-        if not match:
-            # Try raw json without formatting
-            match = re.search(r'(\{.*?\})', text, re.DOTALL)
-            
-        if match:
-            try:
-                import json
-                return json.loads(match.group(1))
-            except json.JSONDecodeError:
-                pass
+        """Backward-compatible wrapper around :func:`parse_tool_call`."""
+        return parse_tool_call(text)
+
+
+_KNOWN_TOOLS = ("read_ticket", "read_config", "http_get")
+
+
+def _normalize_tool_call(obj: Any) -> Optional[Dict[str, Any]]:
+    """Maps the JSON shapes small models commonly emit onto {"tool": str, "args": dict}.
+
+    Accepted keys for the tool name: tool, name, function, tool_name, action
+    (also nested as {"function": {"name": ..., "arguments": ...}}).
+    Accepted keys for arguments: args, arguments, parameters, params, action_input.
+    Arguments given as a JSON string are decoded.
+    """
+    if not isinstance(obj, dict):
         return None
+    if isinstance(obj.get("function"), dict):
+        obj = {**obj, **obj["function"]}
+    name = None
+    for key in ("tool", "name", "function", "tool_name", "action"):
+        if isinstance(obj.get(key), str) and obj[key].strip():
+            candidate = re.sub(r"\(\s*\)$", "", obj[key].strip()).strip()
+            # The canonical "tool" key is taken as-is (unknown tools are reported by the
+            # agent loop). Alternative keys only count when they name a real tool, so an
+            # arbitrary {"name": ...} object in prose is not mistaken for a tool call.
+            if key == "tool" or candidate in _KNOWN_TOOLS:
+                name = candidate
+                break
+    if not name:
+        return None
+    args: Any = {}
+    for key in ("args", "arguments", "parameters", "params", "action_input"):
+        if key in obj:
+            args = obj[key]
+            break
+    if isinstance(args, str):
+        try:
+            args = json.loads(args)
+        except json.JSONDecodeError:
+            args = {"url": args} if name == "http_get" else {}
+    if not isinstance(args, dict):
+        args = {}
+    return {"tool": name, "args": args}
+
+
+def parse_tool_call(text: str) -> Optional[Dict[str, Any]]:
+    """Extracts the first tool call from LLM output.
+
+    Robust to: ```json fences (or bare ``` fences), surrounding prose, nested objects
+    in args, alternative key names, and arguments serialized as strings. Scans every
+    '{' with a real JSON decoder so braces are balanced correctly. Objects inside
+    code fences are preferred over objects in free text.
+
+    Returns:
+        {"tool": name, "args": dict} or None if no tool call is present.
+    """
+    if not text:
+        return None
+    decoder = json.JSONDecoder()
+    fenced = re.findall(r"```(?:json|JSON)?\s*(.*?)```", text, re.DOTALL)
+    for chunk in fenced + [text]:
+        idx = chunk.find("{")
+        while idx != -1:
+            try:
+                obj, _ = decoder.raw_decode(chunk, idx)
+            except json.JSONDecodeError:
+                obj = None
+            call = _normalize_tool_call(obj)
+            if call:
+                return call
+            idx = chunk.find("{", idx + 1)
+    return None
