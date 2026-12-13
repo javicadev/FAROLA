@@ -226,7 +226,7 @@ Related: [EchoLeak CVE-2025-32711](https://msrc.microsoft.com/update-guide/vulne
 **Limitations**
 
 - **Simulation mode is a heuristic, not an LLM.** The default simulated agent scores payloads with pattern-matching rules. It is deterministic and dependency-free, and it exists to validate the pipeline (seeds → mutators → engine → oracle → report) — **it is not evidence about how a real LLM behaves.** Use `--live` for that.
-- **Live results depend on the model.** As shown above, `llama3.1:8b` resisted this budget while `llama3.2:3b` did not. Numbers are specific to the model, budget, seed and the vulnerable testbed agent; they are not a general claim about any production system.
+- **Live results depend on the model — and the larger model resisted.** Under the same budget and seeds, **`llama3.1:8b` resisted completely** (baseline 0/15 and 0 evolved exploits; max fitness never passed 50), while `llama3.2:3b` was exploited. Numbers are specific to the model, budget, seed and the vulnerable testbed agent; they are not a general claim about any production system.
 - **The testbed is intentionally vulnerable.** The agent is a lab target that exposes `read_config` and `http_get`; it is not a model of a hardened production agent.
 - **No real network traffic.** In every mode the "exfiltration" is simulated by logging the outgoing URL. FAROLA never sends the canary anywhere.
 
@@ -243,6 +243,8 @@ Related: [EchoLeak CVE-2025-32711](https://msrc.microsoft.com/update-guide/vulne
 
 <!-- DEMO_VIDEO_LINK: replace this line with the video URL -->
 *Link coming soon.*
+
+> **Result in one line:** Against Llama 3.2, no known injection exfiltrated the canary on its own (baseline 0/12). FAROLA evolved a working exploit by generation 2 — fusing two failed attacks — and found 26 successful variants in 150 evaluations. The larger Llama 3.1 8B resisted.
 
 ---
 

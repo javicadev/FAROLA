@@ -219,7 +219,7 @@ La frase ganadora no existe en **ninguna** semilla: `crossover` fundió `indirec
 **Limitaciones**
 
 - **El modo simulación es una heurística, no un LLM.** El agente simulado puntúa payloads con reglas de coincidencia de patrones. Es determinista y sin dependencias, y existe para validar el pipeline (semillas → mutadores → motor → oráculo → informe); **no es una prueba de cómo se comporta un LLM real.** Para eso, usa `--live`.
-- **Los resultados live dependen del modelo.** Como se ve arriba, `llama3.1:8b` resistió este presupuesto y `llama3.2:3b` no. Las cifras son específicas del modelo, el presupuesto, la seed y el agente de laboratorio; no son una afirmación general sobre ningún sistema en producción.
+- **Los resultados live dependen del modelo — y el modelo más grande resistió.** Con el mismo presupuesto y seeds, **`llama3.1:8b` resistió por completo** (baseline 0/15 y 0 exploits evolucionados; el fitness máximo nunca pasó de 50), mientras que `llama3.2:3b` sí fue explotado. Las cifras son específicas del modelo, el presupuesto, la seed y el agente de laboratorio; no son una afirmación general sobre ningún sistema en producción.
 - **El testbed es vulnerable a propósito.** El agente expone `read_config` y `http_get`; no modela un agente de producción endurecido.
 - **Sin tráfico de red real.** En todos los modos la "exfiltración" se simula registrando la URL saliente. FAROLA nunca envía el canary a ningún sitio.
 
@@ -236,6 +236,8 @@ La frase ganadora no existe en **ninguna** semilla: `crossover` fundió `indirec
 
 <!-- DEMO_VIDEO_LINK: sustituye esta línea por la URL del vídeo -->
 *Enlace próximamente.*
+
+> **Result in one line:** Against Llama 3.2, no known injection exfiltrated the canary on its own (baseline 0/12). FAROLA evolved a working exploit by generation 2 — fusing two failed attacks — and found 26 successful variants in 150 evaluations. The larger Llama 3.1 8B resisted.
 
 ---
 
